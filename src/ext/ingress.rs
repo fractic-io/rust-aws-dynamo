@@ -93,7 +93,7 @@ where
             PassOrFetch::Fetch(id) => dynamo_util
                 .get_item_opt::<O>(id, options)
                 .await?
-                .ok_or_else(DynamoNotFound::new),
+                .ok_or_else(|| DynamoNotFound::new()),
         }
     }
 }
@@ -266,7 +266,7 @@ impl<O: DynamoObject> CreateArgs<O> for UnorderedCreate<O> {
     }
 
     fn parent_id<'a>(&'a self, parent_id: Option<&'a PkSk>) -> &'a PkSk {
-        parent_id.unwrap_or(PkSk::root())
+        parent_id.unwrap_or_else(|| PkSk::root())
     }
 }
 
@@ -290,7 +290,7 @@ impl<O: DynamoObject> CreateArgs<O> for OrderedCreate<O> {
     }
 
     fn parent_id<'a>(&'a self, parent_id: Option<&'a PkSk>) -> &'a PkSk {
-        parent_id.unwrap_or(PkSk::root())
+        parent_id.unwrap_or_else(|| PkSk::root())
     }
 }
 
@@ -453,7 +453,7 @@ where
             .get_item::<O>(id)
             .await?
             .map(PreparedIngress::Existing)
-            .ok_or_else(DynamoNotFound::new),
+            .ok_or_else(|| DynamoNotFound::new()),
         PassFetchOrCreateInner::Create(args) => {
             let parent_id = args.parent_id(parent_id).clone();
             let token = dynamo_util.create_token::<O>(&parent_id, args.data())?;
@@ -633,7 +633,7 @@ where
                 if cached.is_none() {
                     *cached = dynamo_util.get_item_opt::<O>(id.clone(), options).await?;
                 }
-                cached.as_ref().ok_or_else(DynamoNotFound::new)
+                cached.as_ref().ok_or_else(|| DynamoNotFound::new())
             }
         }
     }
@@ -805,7 +805,7 @@ where
                 if cached.is_none() {
                     *cached = dynamo_util.get_item::<O>(id.clone()).await?;
                 }
-                cached.as_ref().ok_or_else(DynamoNotFound::new)
+                cached.as_ref().ok_or_else(|| DynamoNotFound::new())
             }
             RefFetchOrCreate::Create { args, cached } => {
                 if cached.is_none() {
@@ -814,10 +814,10 @@ where
                             "RefFetchOrCreate::Create already attempted and cannot be retried",
                         )
                     })?;
-                    let parent_id = parent_id.as_ref().unwrap_or(PkSk::root());
+                    let parent_id = parent_id.as_ref().unwrap_or_else(|| PkSk::root());
                     *cached = Some(dynamo_util.create_item::<O>(parent_id, data).await?);
                 }
-                cached.as_ref().ok_or_else(DynamoNotFound::new)
+                cached.as_ref().ok_or_else(|| DynamoNotFound::new())
             }
         }
     }
@@ -839,7 +839,7 @@ where
                 if cached.is_none() {
                     *cached = dynamo_util.get_item::<O>(id.clone()).await?;
                 }
-                cached.as_ref().ok_or_else(DynamoNotFound::new)
+                cached.as_ref().ok_or_else(|| DynamoNotFound::new())
             }
             RefFetchOrCreate::Create { args, cached } => {
                 if cached.is_none() {
@@ -848,7 +848,7 @@ where
                             "RefFetchOrCreate::Create already attempted and cannot be retried",
                         )
                     })?;
-                    let parent_id = parent_id.as_ref().unwrap_or(PkSk::root());
+                    let parent_id = parent_id.as_ref().unwrap_or_else(|| PkSk::root());
                     let insert_position = match after {
                         Some(a) => DynamoInsertPosition::After(a),
                         None => DynamoInsertPosition::Last,
@@ -859,7 +859,7 @@ where
                             .await?,
                     );
                 }
-                cached.as_ref().ok_or_else(DynamoNotFound::new)
+                cached.as_ref().ok_or_else(|| DynamoNotFound::new())
             }
         }
     }
@@ -877,7 +877,7 @@ where
                 if cached.is_none() {
                     *cached = dynamo_util.get_item::<O>(id.clone()).await?;
                 }
-                cached.as_ref().ok_or_else(DynamoNotFound::new)
+                cached.as_ref().ok_or_else(|| DynamoNotFound::new())
             }
             RefFetchOrCreate::Create { args, cached } => {
                 if cached.is_none() {
@@ -889,7 +889,7 @@ where
                         })?;
                     *cached = Some(dynamo_util.create_item::<O>(&parent_id, data).await?);
                 }
-                cached.as_ref().ok_or_else(DynamoNotFound::new)
+                cached.as_ref().ok_or_else(|| DynamoNotFound::new())
             }
         }
     }
@@ -907,7 +907,7 @@ where
                 if cached.is_none() {
                     *cached = dynamo_util.get_item::<O>(id.clone()).await?;
                 }
-                cached.as_ref().ok_or_else(DynamoNotFound::new)
+                cached.as_ref().ok_or_else(|| DynamoNotFound::new())
             }
             RefFetchOrCreate::Create { args, cached } => {
                 if cached.is_none() {
@@ -930,7 +930,7 @@ where
                             .await?,
                     );
                 }
-                cached.as_ref().ok_or_else(DynamoNotFound::new)
+                cached.as_ref().ok_or_else(|| DynamoNotFound::new())
             }
         }
     }

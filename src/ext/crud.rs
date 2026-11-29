@@ -81,7 +81,7 @@ impl<O: DynamoObject> ManageRootUnordered<O> {
     }
 
     pub async fn get(&self, id: PkSk) -> Result<O, ServerError> {
-        self.find(id).await?.ok_or_else(DynamoNotFound::new)
+        self.find(id).await?.ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn add(&self, data: O::Data) -> Result<O, ServerError> {
@@ -186,7 +186,7 @@ impl<O: DynamoObject> ManageRootUnorderedWithChildren<O> {
     }
 
     pub async fn get(&self, id: PkSk) -> Result<O, ServerError> {
-        self.find(id).await?.ok_or_else(DynamoNotFound::new)
+        self.find(id).await?.ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn add(&self, data: O::Data) -> Result<O, ServerError> {
@@ -305,7 +305,7 @@ impl<O: DynamoObject> ManageRootSingleton<O> {
     }
 
     pub async fn get(&self) -> Result<O, ServerError> {
-        self.find().await?.ok_or_else(DynamoNotFound::new)
+        self.find().await?.ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn set(&self, data: O::Data) -> Result<O, ServerError> {
@@ -371,7 +371,7 @@ impl<O: DynamoObject> ManageRootIndexedSingleton<O> {
     }
 
     pub async fn get(&self, key: &str) -> Result<O, ServerError> {
-        self.find(key).await?.ok_or_else(DynamoNotFound::new)
+        self.find(key).await?.ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn set(&self, data: O::Data) -> Result<O, ServerError> {
@@ -462,7 +462,7 @@ impl<O: DynamoObject> ManageChildOrdered<O> {
     }
 
     pub async fn get(&self, id: PkSk) -> Result<O, ServerError> {
-        self.find(id).await?.ok_or_else(DynamoNotFound::new)
+        self.find(id).await?.ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn add<P>(
@@ -617,7 +617,7 @@ impl<O: DynamoObject> ManageChildOrderedWithChildren<O> {
     }
 
     pub async fn get(&self, id: PkSk) -> Result<O, ServerError> {
-        self.find(id).await?.ok_or_else(DynamoNotFound::new)
+        self.find(id).await?.ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn add<P>(
@@ -787,7 +787,7 @@ impl<O: DynamoObject> ManageChildUnordered<O> {
     }
 
     pub async fn get(&self, id: PkSk) -> Result<O, ServerError> {
-        self.find(id).await?.ok_or_else(DynamoNotFound::new)
+        self.find(id).await?.ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn add<P>(&self, parent: &P, data: O::Data) -> Result<O, ServerError>
@@ -918,7 +918,7 @@ impl<O: DynamoObject> ManageChildUnorderedWithChildren<O> {
     }
 
     pub async fn get(&self, id: PkSk) -> Result<O, ServerError> {
-        self.find(id).await?.ok_or_else(DynamoNotFound::new)
+        self.find(id).await?.ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn add<P>(&self, parent: &P, data: O::Data) -> Result<O, ServerError>
@@ -1120,7 +1120,7 @@ impl<O: DynamoObject> ManageChildSingleton<O> {
     where
         P: DynamoObject + ParentOf<O>,
     {
-        self.find(parent).await?.ok_or_else(DynamoNotFound::new)
+        self.find(parent).await?.ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn set<P>(&self, parent: &P, data: O::Data) -> Result<O, ServerError>
@@ -1235,7 +1235,7 @@ impl<O: DynamoObject> ManageChildIndexedSingleton<O> {
     {
         self.find(parent, key)
             .await?
-            .ok_or_else(DynamoNotFound::new)
+            .ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn set<P>(&self, parent: &P, data: O::Data) -> Result<O, ServerError>

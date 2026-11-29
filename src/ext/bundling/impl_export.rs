@@ -197,7 +197,7 @@ pub(crate) async fn collect_bundle_items(
     let mut initial_groups = group_logical_rows(initial_rows)?;
     let root_rows = initial_groups
         .remove(&root)
-        .ok_or_else(DynamoNotFound::new)?;
+        .ok_or_else(|| DynamoNotFound::new())?;
     let mut collected = vec![CollectedItem {
         id: root.clone(),
         parent: None,

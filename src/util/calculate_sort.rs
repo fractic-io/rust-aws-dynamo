@@ -148,6 +148,11 @@ pub(crate) async fn calculate_sort_values<T: DynamoObject>(
 
 #[cfg(test)]
 mod tests {
+    #![allow(
+        clippy::result_large_err,
+        reason = "the mocked backend's closures return the AWS SDK's error type"
+    )]
+
     use std::borrow::Cow;
     use std::{collections::HashMap, sync::Arc};
 
@@ -207,10 +212,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_calculate_sort_values_first() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -251,10 +252,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_calculate_sort_values_last() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -295,10 +292,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_calculate_sort_values_after() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -344,10 +337,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_calculate_sort_values_after_last_item() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -393,10 +382,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_calculate_sort_values_empty_existing_items() {
         let mut backend = MockDynamoBackend::new();
         backend

@@ -1,5 +1,10 @@
 #[cfg(test)]
 mod tests {
+    #![allow(
+        clippy::result_large_err,
+        reason = "the mocked backend's closures return the AWS SDK's error type"
+    )]
+
     use crate::context::test_ctx::TestCtx;
     use crate::errors::DynamoNotFound;
     use crate::schema::{IdLogic, Timestamp};
@@ -274,10 +279,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_query() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -329,10 +330,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_query_with_pages() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -391,10 +388,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_query_with_batch() {
         let sample_timestamp = Timestamp::now();
 
@@ -532,10 +525,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_query_generic() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -575,10 +564,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_query_generic_accepts_uuid_v7_range() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -605,10 +590,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_query_collapses_partitioned_items() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -649,10 +630,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_get_item() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -691,10 +668,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_get_item_opt_consistent() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -730,10 +703,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_get_item_partitioned_singleton_uses_query_and_collapses() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -777,10 +746,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_get_item_opt_partitioned_consistent_uses_consistent_query() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -822,10 +787,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_item_exists() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -881,10 +842,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_item_exists_opt_consistent() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -922,10 +879,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_create_item() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -967,10 +920,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_create_item_persists_materialized_attributes() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1003,10 +952,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_create_item_ordered_opt_uses_creation_token() {
         let mut backend = MockDynamoBackend::new();
         backend.expect_query().returning(|_, _, _, _, _, _| {
@@ -1044,10 +989,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_create_item_with_ttl() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1099,10 +1040,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_create_item_partitioned_singleton_overwrites_stale_partitions() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1182,10 +1119,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_create_item() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1227,10 +1160,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_create_item_uuid_v7_ids_are_unique() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1284,10 +1213,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_create_item_partitioned_indexed_singleton_flattens_writes() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1358,10 +1283,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_with_null() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1401,10 +1322,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_records_returned_post_image() {
         let object = build_item_no_data().0;
         let post_image = build_item_no_data().1;
@@ -1428,10 +1345,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_non_null() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1479,10 +1392,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_sort_writes_sort_without_touching_data() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1531,10 +1440,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_sets_and_removes_materialized_attributes() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1580,10 +1485,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_refresh_materialized_attributes_only_and_checks_source_data() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1632,10 +1533,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_refresh_materialized_attributes_prefers_updated_at_condition() {
         let updated_at = Timestamp {
             seconds: 1_725_000_000,
@@ -1706,10 +1603,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_unchanged_since_captures_updated_at_before_mutation() {
         let updated_at = Timestamp {
             seconds: 1_725_000_000,
@@ -1765,10 +1658,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_unchanged_since_captures_full_fallback_before_mutation() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1843,10 +1732,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_removes_renamed_field_when_setting_canonical_field() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1886,10 +1771,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_removes_renamed_field_when_removing_canonical_field() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1927,10 +1808,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_transaction_matches_legacy_renamed_field() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -1998,10 +1875,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_field_is_some_checks_legacy_renamed_field() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2045,10 +1918,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_field_is_some_checks_nested_legacy_renamed_field() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2096,10 +1965,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_field_is_none_checks_nested_legacy_renamed_field() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2165,10 +2030,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_with_condition_field_is_none() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2228,10 +2089,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_transaction_existing() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2321,10 +2178,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_update_item_transaction_new() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2385,10 +2238,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_delete_item() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2418,10 +2267,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_delete_item_invalid_type() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2448,10 +2293,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_delete_item_partitioned_singleton_deletes_placeholder_and_partitions() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2503,10 +2344,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_delete_item_partitioned_uses_batch_get_and_dedups_ids() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2585,10 +2422,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_delete_item() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2627,10 +2460,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_query_all() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2674,10 +2503,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_query_all_opt_consistent() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -2712,10 +2537,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_delete_all() {
         let mut backend = MockDynamoBackend::new();
 
@@ -2761,10 +2582,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_delete_all_partitioned_expands_partition_ids() {
         let mut backend = MockDynamoBackend::new();
 
@@ -2809,10 +2626,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_delete_all_batch_optimized_deletes_raw_batch_rows() {
         let mut backend = MockDynamoBackend::new();
 
@@ -2865,10 +2678,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_replace_all_ordered_top_level_children() {
         let mut backend = MockDynamoBackend::new();
 
@@ -2966,10 +2775,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_replace_all_ordered_inline_children() {
         let mut backend = MockDynamoBackend::new();
 
@@ -3066,10 +2871,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_batch_replace_all_ordered_single_batch() {
         let mut backend = MockDynamoBackend::new();
 
@@ -3145,10 +2946,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_full_table_scan_simple() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -3173,10 +2970,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_full_table_scan_with_pages_and_no_expand() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -3217,10 +3010,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_batch_put_retries_only_unprocessed_items() {
         let first = build_item_low_sort().1;
         let second = build_item_high_sort().1;
@@ -3257,10 +3046,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_batch_get_retries_only_unprocessed_items() {
         let first = PkSk {
             pk: "ROOT".into(),
@@ -3308,10 +3093,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_batch_delete_retries_only_unprocessed_items() {
         let first = PkSk {
             pk: "ROOT".into(),
@@ -3360,10 +3141,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_batch_delete_ignores_duplicate_ids() {
         let first = PkSk {
             pk: "ROOT".into(),
@@ -3398,10 +3175,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_batch_delete_partition_deletes_physical_rows() {
         let expected_keys = vec![
             collection! {
@@ -3469,10 +3242,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_batch_delete_partition_accepts_empty_partition() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -3491,10 +3260,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_batch_put_errors_after_three_unprocessed_retries() {
         let item = build_item_low_sort().1;
         let mut backend = MockDynamoBackend::new();
@@ -3527,10 +3292,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_batch_get_errors_after_three_unprocessed_retries() {
         let id = PkSk {
             pk: "ROOT".into(),
@@ -3565,10 +3326,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(
-        clippy::result_large_err,
-        reason = "the mocked backend's closures return the AWS SDK's error type"
-    )]
     async fn test_raw_batch_delete_errors_after_three_unprocessed_retries() {
         let id = PkSk {
             pk: "ROOT".into(),

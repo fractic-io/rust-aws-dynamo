@@ -177,8 +177,6 @@ fn sort_by_custom_order(items: Vec<DynamoMap>) -> Vec<DynamoMap> {
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::result_large_err)]
-
     use std::{sync::Arc, time::Duration};
 
     use aws_sdk_dynamodb::{operation::query::QueryOutput, types::AttributeValue};
@@ -218,6 +216,10 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(
+        clippy::result_large_err,
+        reason = "the mocked backend's closures return the AWS SDK's error type"
+    )]
     async fn consistent_table_query_uses_native_consistency() {
         let mut backend = MockDynamoBackend::new();
         backend
@@ -247,6 +249,10 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(
+        clippy::result_large_err,
+        reason = "the mocked backend's closures return the AWS SDK's error type"
+    )]
     async fn consistent_lsi_query_uses_native_consistency_without_overlay() {
         let overlay = Arc::new(InMemoryDynamoConsistencyOverlay::new(Duration::from_secs(
             60,
@@ -279,6 +285,10 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(
+        clippy::result_large_err,
+        reason = "the mocked backend's closures return the AWS SDK's error type"
+    )]
     async fn consistent_gsi_query_reconciles_puts_moves_and_deletes() {
         let overlay = Arc::new(InMemoryDynamoConsistencyOverlay::new(Duration::from_secs(
             60,
@@ -325,6 +335,10 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(
+        clippy::result_large_err,
+        reason = "the mocked backend's closures return the AWS SDK's error type"
+    )]
     async fn ordinary_gsi_query_does_not_apply_the_overlay() {
         let overlay = Arc::new(InMemoryDynamoConsistencyOverlay::new(Duration::from_secs(
             60,

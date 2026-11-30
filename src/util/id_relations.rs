@@ -75,8 +75,6 @@ pub fn child_query_prefix<T: DynamoObject>(parent_id: &PkSk) -> PkSk {
 
 #[cfg(test)]
 mod tests {
-    #![allow(unused)]
-
     use std::borrow::Cow;
 
     use super::*;

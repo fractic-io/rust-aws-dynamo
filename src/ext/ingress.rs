@@ -938,8 +938,6 @@ where
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::result_large_err)]
-
     use std::{borrow::Cow, sync::Arc};
 
     use aws_sdk_dynamodb::operation::{get_item::GetItemOutput, put_item::PutItemOutput};
@@ -1024,6 +1022,10 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(
+        clippy::result_large_err,
+        reason = "the mocked backend's closures return the AWS SDK's error type"
+    )]
     async fn resolve_opt_uses_consistent_reads_for_fetch_ingress() {
         let id = PkSk {
             pk: "ROOT".into(),
@@ -1111,6 +1113,10 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(
+        clippy::result_large_err,
+        reason = "the mocked backend's closures return the AWS SDK's error type"
+    )]
     async fn simple_resolve_creates_with_a_prepared_token() {
         let mut backend = MockDynamoBackend::new();
         backend

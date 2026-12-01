@@ -466,7 +466,10 @@ fn util(backend: MockDynamoBackend) -> DynamoUtil {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn export_omits_materialized_attributes() {
     let root_sk = "MATROOT#source";
     let mut backend = MockDynamoBackend::new();
@@ -526,7 +529,10 @@ async fn export_omits_materialized_attributes() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn import_recomputes_materialized_attributes_after_id_and_reference_remapping() {
     let root = id(0, "MATROOT", "MATROOT#source");
     let target = id(1, "ORDERED", "ORDERED#source");
@@ -623,7 +629,10 @@ async fn import_recomputes_materialized_attributes_after_id_and_reference_remapp
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn recursive_export_scopes_omissions_and_normalizes_ext_partitioning() {
     let root_sk = "ROOTOBJ#root";
     let mut backend = MockDynamoBackend::new();
@@ -768,7 +777,10 @@ async fn recursive_export_scopes_omissions_and_normalizes_ext_partitioning() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn recursive_export_omits_configured_subtrees_and_records_the_omission() {
     let root_sk = "ROOTOBJ#root";
     let mut backend = MockDynamoBackend::new();
@@ -809,7 +821,10 @@ async fn recursive_export_omits_configured_subtrees_and_records_the_omission() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn recursive_export_rejects_denied_descendants() {
     let root_sk = "ROOTOBJ#root";
     let mut backend = MockDynamoBackend::new();
@@ -843,7 +858,10 @@ async fn recursive_export_rejects_denied_descendants() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn export_reports_required_internal_targets_outside_the_scope() {
     let root_sk = "ROOTOBJ#root";
     let target = PkSk {
@@ -893,7 +911,10 @@ async fn export_reports_required_internal_targets_outside_the_scope() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn export_loads_bundle_configuration_once() {
     let algorithms = CountingAlgorithms(AtomicUsize::new(0));
     let mut backend = MockDynamoBackend::new();
@@ -1174,7 +1195,10 @@ fn import_accepts_registered_schema_variants_sharing_a_label() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn import_materializes_the_topology_matching_shared_label_variant() {
     let root = id(0, "OTHERROOT", "OTHERROOT#root");
     let child = id(1, "SHAREDCHILD", "SHAREDCHILD#child");
@@ -1356,7 +1380,10 @@ fn bundle_policy_normalizes_batch_members_and_prefers_canonical_fields() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn import_normalizes_legacy_reference_fields_before_remapping_and_writing() {
     let root = id(0, "RENAMEDROOT", "RENAMEDROOT#source");
     let target = id(1, "ORDERED", "ORDERED#source");
@@ -1683,7 +1710,10 @@ async fn import_rejects_singleton_destination_parents_before_database_access() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn ordered_new_gets_a_fresh_id_and_is_placed_last() {
     let parent = PkSk {
         pk: "ROOT".into(),
@@ -1752,7 +1782,10 @@ async fn ordered_new_gets_a_fresh_id_and_is_placed_last() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn new_without_an_insertion_position_clears_the_source_sort() {
     let parent = PkSk {
         pk: "ROOT".into(),
@@ -1805,7 +1838,10 @@ async fn new_without_an_insertion_position_clears_the_source_sort() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn new_remaps_bundled_refs_and_clears_zeroed_external_refs() {
     let root = id(0, "ROOTOBJ", "ROOTOBJ#root");
     let target = id(1, "TARGET", "TARGET#old");
@@ -1916,7 +1952,10 @@ async fn new_remaps_bundled_refs_and_clears_zeroed_external_refs() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn new_preserves_valid_out_of_table_references() {
     let root = id(0, "ROOTOBJ", "ROOTOBJ#root");
     let out_of_table = PkSk {
@@ -2081,7 +2120,10 @@ fn replace_preserves_local_out_of_table_associations_and_clears_without_local_st
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn external_reference_to_an_incoming_id_is_not_cleared() {
     let root = id(0, "ROOTOBJ", "ROOTOBJ#root");
     let target = id(1, "TARGET", "TARGET#target");
@@ -2151,7 +2193,10 @@ async fn external_reference_to_an_incoming_id_is_not_cleared() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn merge_upserts_preserved_ids_and_removes_old_ext_partitions() {
     let root = id(0, "ROOTOBJ", "ROOTOBJ#root");
     let bundle = DynamoBundle {
@@ -2237,7 +2282,10 @@ async fn merge_upserts_preserved_ids_and_removes_old_ext_partitions() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn replace_deletes_omitted_descendants_when_their_managed_parent_is_removed() {
     let stale_ids_seen = Arc::new(Mutex::new(Vec::new()));
     let algorithms = CleanupAlgorithms {
@@ -2377,7 +2425,6 @@ async fn replace_deletes_omitted_descendants_when_their_managed_parent_is_remove
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
 async fn new_rejects_a_fixed_singleton_root_at_its_source_placement() {
     let root = id(0, "SETTINGS", "@SETTINGS");
     let mut root_item = bundle_item(
@@ -2410,7 +2457,6 @@ async fn new_rejects_a_fixed_singleton_root_at_its_source_placement() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
 async fn new_rejects_a_fixed_batch_root_at_its_source_placement() {
     let parent = PkSk {
         pk: "ROOT".into(),
@@ -2449,7 +2495,10 @@ async fn new_rejects_a_fixed_batch_root_at_its_source_placement() {
 }
 
 #[tokio::test]
-#[allow(clippy::result_large_err)]
+#[allow(
+    clippy::result_large_err,
+    reason = "the mocked backend's closures return the AWS SDK's error type"
+)]
 async fn new_allows_a_fixed_batch_root_below_a_different_parent() {
     let source_parent = PkSk {
         pk: "ROOT".into(),

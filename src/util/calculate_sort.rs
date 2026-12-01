@@ -148,7 +148,10 @@ pub(crate) async fn calculate_sort_values<T: DynamoObject>(
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::result_large_err)]
+    #![allow(
+        clippy::result_large_err,
+        reason = "the mocked backend's closures return the AWS SDK's error type"
+    )]
 
     use std::borrow::Cow;
     use std::{collections::HashMap, sync::Arc};

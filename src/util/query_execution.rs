@@ -177,7 +177,10 @@ fn sort_by_custom_order(items: Vec<DynamoMap>) -> Vec<DynamoMap> {
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::result_large_err)]
+    #![allow(
+        clippy::result_large_err,
+        reason = "the mocked backend's closures return the AWS SDK's error type"
+    )]
 
     use std::{sync::Arc, time::Duration};
 

@@ -22,8 +22,6 @@ pub(crate) mod test_ctx {
         env {
             DYNAMO_REGION: String,
         },
-        secrets_fetch_region: DUMMY,
-        secrets_fetch_id: DUMMY,
         secrets {},
         deps {},
         views {

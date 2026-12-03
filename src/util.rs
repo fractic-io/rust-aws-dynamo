@@ -61,6 +61,7 @@ mod query_execution;
 mod raw_batch_helpers;
 mod rename_cleanup;
 mod test;
+mod transaction;
 mod update_plan;
 
 // Constants.
@@ -77,6 +78,7 @@ use raw_batch_helpers::{MAX_BATCH_READ_RETRIES, MAX_BATCH_WRITE_RETRIES};
 // ----------------------------------------------------------------------------
 
 pub use query::{DynamoGenericQuery, DynamoQuery, IndexConfig, IndexKind};
+pub use transaction::{DynamoTransaction, DynamoTransactionOutcome};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[non_exhaustive]
@@ -275,6 +277,24 @@ impl<T: DynamoObject> CreateOptions<T> {
         self.token = Some(token);
         self
     }
+
+    /// The new item's ID (the token's, or a generated one), sort value and TTL
+    /// timestamp.
+    fn resolve(
+        self,
+        parent_id: &PkSk,
+        data: &T::Data,
+    ) -> Result<(PkSk, Option<f64>, Option<i64>), ServerError> {
+        let id = match self.token {
+            Some(token) => token.id,
+            None => generate_id::<T>(data, parent_id)?,
+        };
+        Ok((
+            id,
+            self.custom_sort,
+            self.ttl.map(|ttl| ttl.compute_timestamp()),
+        ))
+    }
 }
 
 // Public interface.
@@ -405,14 +425,9 @@ impl DynamoUtil {
         reject_phantom_objects::<T>()?;
         reject_batch_optimized_ids::<T>()?;
         validate_materialized_storage::<T>()?;
-        let PkSk { pk, sk } = options
-            .token
-            .map_or_else(|| self.create_token(parent_id, &data), Ok)?
-            .id;
-        let sort = options.custom_sort;
-        let ttl = options.ttl.map(|ttl| ttl.compute_timestamp());
+        let (id, sort, ttl) = options.resolve(parent_id, &data)?;
         if is_partitioned_id_logic::<T>() {
-            let logical_id = ext_base_id(&PkSk { pk, sk });
+            let logical_id = ext_base_id(&id);
             let num_existing_partitions = fetch_num_partitions(self, &logical_id).await?;
             let plan = build_partition_write_plan::<T>(
                 &logical_id,
@@ -425,24 +440,13 @@ impl DynamoUtil {
             self.raw_batch_put_item(plan.put_items).await?;
             Ok(T::new(logical_id, data))
         } else {
-            let now = Timestamp::now();
-            let map = build_dynamo_map_for_new_obj::<T>(
-                &data,
-                pk.clone(),
-                sk.clone(),
-                Some(vec![
-                    (AUTO_FIELDS_CREATED_AT, Box::new(now.clone())),
-                    (AUTO_FIELDS_UPDATED_AT, Box::new(now)),
-                    (AUTO_FIELDS_SORT, Box::new(sort)),
-                    (AUTO_FIELDS_TTL, Box::new(ttl)),
-                ]),
-            )?;
+            let map = new_item_map::<T>(&id, &data, sort, ttl)?;
             self.backend
                 .put_item(self.table.clone(), map.clone())
                 .await
                 .map_err(|e| DynamoCalloutError::with_debug(&e))?;
             self.consistency_overlay.record_put(&self.table, map);
-            Ok(T::new(PkSk { pk, sk }, data))
+            Ok(T::new(id, data))
         }
     }
 
@@ -759,50 +763,7 @@ impl DynamoUtil {
             return Err(DynamoInvalidExtIdUsage::new());
         }
 
-        let mut update = AttributeUpdatePlan::with_condition(Self::ITEM_EXISTS_CONDITION);
-
-        for condition in conditions {
-            match condition {
-                UpdateCondition::PartialEq(data) => {
-                    // Convert partial data into a map; nulls are skipped by serializer.
-                    let (data_map, _skipped_nulls) = build_canonical_data_map::<T>(&data)?;
-                    update
-                        .comparisons
-                        .extend(data_map.into_iter().map(|(k, v)| (k, (v, CmpOp::Eq))));
-                }
-                UpdateCondition::NumericCompare {
-                    partial: data,
-                    map_op: op,
-                } => {
-                    // Convert partial data into a map, and check values are numeric.
-                    let (data_map, _skipped_nulls) = build_canonical_data_map::<T>(&data)?;
-                    if let Some((bad_k, _)) = data_map
-                        .iter()
-                        .find(|(_, v)| !matches!(v, AttributeValue::N(_)))
-                    {
-                        return Err(DynamoInvalidOperation::new(&format!(
-                            "non-numeric value provided for numeric comparison on '{bad_k}'"
-                        )));
-                    }
-                    update
-                        .comparisons
-                        .extend(data_map.into_iter().map(|(k, v)| (k, (v, op.into()))));
-                }
-                UpdateCondition::FieldIsNone(field) => {
-                    update.add_presence_condition::<T>(&field, false);
-                }
-                UpdateCondition::FieldIsSome(field) => {
-                    update.add_presence_condition::<T>(&field, true);
-                }
-                UpdateCondition::UnchangedSince(snapshot) => {
-                    update.add_unchanged_condition::<T>(
-                        snapshot.updated_at.as_ref(),
-                        &snapshot.fallback_data,
-                    )?;
-                }
-            }
-        }
-
+        let update = conditional_update_plan::<T>(conditions)?;
         self.update_item_internal::<T>(object, update).await
     }
 
@@ -811,16 +772,7 @@ impl DynamoUtil {
         object: &T,
         mut update: AttributeUpdatePlan,
     ) -> Result<(), ServerError> {
-        validate_object_id::<T>(object.id())?;
-        let (map, mut null_keys) = build_dynamo_map_for_existing_obj::<T>(
-            object,
-            IdKeys::None,
-            Some(vec![(AUTO_FIELDS_UPDATED_AT, Box::new(Timestamp::now()))]),
-        )?;
-        add_legacy_field_removals::<T>(&map, &mut null_keys);
-
-        update.set = map;
-        update.remove = null_keys;
+        set_object_fields::<T>(object, &mut update)?;
         self.execute_update_plan::<T>(object.id(), update).await
     }
 
@@ -1226,6 +1178,94 @@ impl DynamoUtil {
 
 // Helpers.
 // ----------------------------------------------------------------------------
+
+/// The item a create writes: the object's fields plus its auto fields.
+fn new_item_map<T: DynamoObject>(
+    id: &PkSk,
+    data: &T::Data,
+    sort: Option<f64>,
+    ttl: Option<i64>,
+) -> Result<DynamoMap, ServerError> {
+    let now = Timestamp::now();
+    build_dynamo_map_for_new_obj::<T>(
+        data,
+        id.pk.clone(),
+        id.sk.clone(),
+        Some(vec![
+            (AUTO_FIELDS_CREATED_AT, Box::new(now.clone())),
+            (AUTO_FIELDS_UPDATED_AT, Box::new(now)),
+            (AUTO_FIELDS_SORT, Box::new(sort)),
+            (AUTO_FIELDS_TTL, Box::new(ttl)),
+        ]),
+    )
+}
+
+/// An update plan that requires the item to exist and every condition to hold.
+fn conditional_update_plan<T: DynamoObject>(
+    conditions: Vec<UpdateCondition<T>>,
+) -> Result<AttributeUpdatePlan, ServerError> {
+    let mut update = AttributeUpdatePlan::with_condition(DynamoUtil::ITEM_EXISTS_CONDITION);
+    for condition in conditions {
+        match condition {
+            UpdateCondition::PartialEq(data) => {
+                // Convert partial data into a map; nulls are skipped by serializer.
+                let (data_map, _skipped_nulls) = build_canonical_data_map::<T>(&data)?;
+                update
+                    .comparisons
+                    .extend(data_map.into_iter().map(|(k, v)| (k, (v, CmpOp::Eq))));
+            }
+            UpdateCondition::NumericCompare {
+                partial: data,
+                map_op: op,
+            } => {
+                // Convert partial data into a map, and check values are numeric.
+                let (data_map, _skipped_nulls) = build_canonical_data_map::<T>(&data)?;
+                if let Some((bad_k, _)) = data_map
+                    .iter()
+                    .find(|(_, v)| !matches!(v, AttributeValue::N(_)))
+                {
+                    return Err(DynamoInvalidOperation::new(&format!(
+                        "non-numeric value provided for numeric comparison on '{bad_k}'"
+                    )));
+                }
+                update
+                    .comparisons
+                    .extend(data_map.into_iter().map(|(k, v)| (k, (v, op.into()))));
+            }
+            UpdateCondition::FieldIsNone(field) => {
+                update.add_presence_condition::<T>(&field, false);
+            }
+            UpdateCondition::FieldIsSome(field) => {
+                update.add_presence_condition::<T>(&field, true);
+            }
+            UpdateCondition::UnchangedSince(snapshot) => {
+                update.add_unchanged_condition::<T>(
+                    snapshot.updated_at.as_ref(),
+                    &snapshot.fallback_data,
+                )?;
+            }
+        }
+    }
+    Ok(update)
+}
+
+/// Sets every field of `object` in `update`, and removes its null and renamed
+/// fields.
+fn set_object_fields<T: DynamoObject>(
+    object: &T,
+    update: &mut AttributeUpdatePlan,
+) -> Result<(), ServerError> {
+    validate_object_id::<T>(object.id())?;
+    let (map, mut null_keys) = build_dynamo_map_for_existing_obj::<T>(
+        object,
+        IdKeys::None,
+        Some(vec![(AUTO_FIELDS_UPDATED_AT, Box::new(Timestamp::now()))]),
+    )?;
+    add_legacy_field_removals::<T>(&map, &mut null_keys);
+    update.set = map;
+    update.remove = null_keys;
+    Ok(())
+}
 
 fn reject_phantom_objects<T: DynamoObject>() -> Result<(), ServerError> {
     if matches!(T::id_logic(), IdLogic::Phantom) {

@@ -78,7 +78,7 @@ use raw_batch_helpers::{MAX_BATCH_READ_RETRIES, MAX_BATCH_WRITE_RETRIES};
 // ----------------------------------------------------------------------------
 
 pub use query::{DynamoGenericQuery, DynamoQuery, IndexConfig, IndexKind};
-pub use transaction::{DynamoTransaction, DynamoTransactionOutcome};
+pub use transaction::{DynamoCancellation, DynamoTransaction, DynamoTransactionOutcome};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[non_exhaustive]
@@ -955,6 +955,17 @@ impl DynamoUtil {
         projection_expression: Option<String>,
         consistent_read: bool,
     ) -> Result<Vec<DynamoMap>, ServerError> {
+        self.batch_get_ids_in_table(&self.table, keys, projection_expression, consistent_read)
+            .await
+    }
+
+    async fn batch_get_ids_in_table(
+        &self,
+        table: &str,
+        keys: Vec<PkSk>,
+        projection_expression: Option<String>,
+        consistent_read: bool,
+    ) -> Result<Vec<DynamoMap>, ServerError> {
         if keys.is_empty() {
             return Ok(Vec::new());
         }
@@ -975,7 +986,7 @@ impl DynamoUtil {
                 let mut response = self
                     .backend
                     .batch_get_item(
-                        self.table.clone(),
+                        table.to_string(),
                         pending_keys,
                         projection_expression.clone(),
                         consistent_read,
@@ -985,14 +996,14 @@ impl DynamoUtil {
                 if let Some(found) = response
                     .responses
                     .as_mut()
-                    .and_then(|responses| responses.remove(&self.table))
+                    .and_then(|responses| responses.remove(table))
                 {
                     items.extend(found);
                 }
                 pending_keys = response
                     .unprocessed_keys
                     .as_mut()
-                    .and_then(|keys| keys.remove(&self.table))
+                    .and_then(|keys| keys.remove(table))
                     .map(|keys| keys.keys)
                     .unwrap_or_default();
                 if pending_keys.is_empty() {

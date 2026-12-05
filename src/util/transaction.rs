@@ -1,6 +1,6 @@
 use aws_sdk_dynamodb::{
     operation::transact_write_items::TransactWriteItemsError,
-    types::{AttributeValue, Delete, Put, TransactWriteItem, Update},
+    types::{AttributeValue, CancellationReason, Delete, Put, TransactWriteItem, Update},
 };
 use fractic_core::collection;
 use fractic_server_error::ServerError;
@@ -92,10 +92,7 @@ impl DynamoUtil {
             Err(e) => {
                 return match e.into_service_error() {
                     TransactWriteItemsError::TransactionCanceledException(cancelled)
-                        if cancelled
-                            .cancellation_reasons()
-                            .iter()
-                            .all(|reason| is_retryable_cancellation(reason.code())) =>
+                        if is_retryable_cancellation(cancelled.cancellation_reasons()) =>
                     {
                         Ok(DynamoTransactionOutcome::Cancelled)
                     }
@@ -111,9 +108,23 @@ impl DynamoUtil {
             self.consistency_overlay.record_delete(&self.table, id);
         }
         // TransactWriteItems does not return the items it updated, so the
-        // overlay gets them from a consistent read.
-        for item in self.raw_batch_get_ids(updates, None, true).await? {
-            self.consistency_overlay.record_put(&self.table, item);
+        // overlay gets them from a consistent read, which finds no item that
+        // was deleted since. The writes have committed by now, so a failed
+        // read only leaves the updated items out of the overlay: an error here
+        // would tell the caller that the transaction did not commit.
+        if let Ok(mut items) = self.raw_batch_get_ids(updates.clone(), None, true).await {
+            for id in updates {
+                let key = key_of(&id);
+                match items.iter().position(|item| {
+                    key.iter()
+                        .all(|(name, value)| item.get(name) == Some(value))
+                }) {
+                    Some(found) => self
+                        .consistency_overlay
+                        .record_put(&self.table, items.swap_remove(found)),
+                    None => self.consistency_overlay.record_delete(&self.table, id),
+                }
+            }
         }
         Ok(DynamoTransactionOutcome::Committed)
     }
@@ -248,12 +259,16 @@ fn key_of(id: &PkSk) -> DynamoMap {
 
 /// DynamoDB gives one reason per write: `None` for a write that was fine,
 /// `ConditionalCheckFailed` and `TransactionConflict` for the outcomes a
-/// caller handles by reading again. Any other reason is a failure.
-fn is_retryable_cancellation(code: Option<&str>) -> bool {
-    matches!(
-        code,
-        None | Some("None") | Some("ConditionalCheckFailed") | Some("TransactionConflict")
-    )
+/// caller handles by reading again. Any other reason is a failure, and so is
+/// a cancellation that came without reasons.
+fn is_retryable_cancellation(reasons: &[CancellationReason]) -> bool {
+    !reasons.is_empty()
+        && reasons.iter().all(|reason| {
+            matches!(
+                reason.code(),
+                None | Some("None") | Some("ConditionalCheckFailed") | Some("TransactionConflict")
+            )
+        })
 }
 
 // Tests.
@@ -272,7 +287,7 @@ mod tests {
         config::http::HttpResponse,
         error::SdkError,
         operation::{
-            batch_get_item::BatchGetItemOutput,
+            batch_get_item::{BatchGetItemError, BatchGetItemOutput},
             transact_write_items::{TransactWriteItemsError, TransactWriteItemsOutput},
         },
         types::{error::TransactionCanceledException, AttributeValue, CancellationReason},
@@ -504,17 +519,70 @@ mod tests {
 
     #[tokio::test]
     async fn test_transact_write_returns_other_cancellations_as_errors() {
-        let mut backend = MockDynamoBackend::new();
-        backend
-            .expect_transact_write_items()
-            .returning(|_| Err(cancelled(&["ThrottlingError"])));
-        let (util, _) = build_util(backend).await;
-        let mut transaction = util.transaction();
-        transaction
-            .create_item::<Grant>(PkSk::root(), GrantData { key: "a".into() })
-            .unwrap();
+        for codes in [&["ThrottlingError"][..], &[][..]] {
+            let mut backend = MockDynamoBackend::new();
+            let codes_owned = codes.to_vec();
+            backend
+                .expect_transact_write_items()
+                .returning(move |_| Err(cancelled(&codes_owned)));
+            let (util, _) = build_util(backend).await;
+            let mut transaction = util.transaction();
+            transaction
+                .create_item::<Grant>(PkSk::root(), GrantData { key: "a".into() })
+                .unwrap();
 
-        assert!(util.transact_write(transaction).await.is_err());
+            assert!(util.transact_write(transaction).await.is_err());
+        }
+    }
+
+    #[tokio::test]
+    async fn test_committed_transaction_stays_committed_whatever_the_overlay_read_finds() {
+        // The read fails, or finds the updated item deleted since.
+        for read_fails in [true, false] {
+            let mut backend = MockDynamoBackend::new();
+            backend
+                .expect_transact_write_items()
+                .returning(|_| Ok(TransactWriteItemsOutput::builder().build()));
+            backend
+                .expect_batch_get_item()
+                .returning(move |_, _, _, _| {
+                    if read_fails {
+                        Err(SdkError::service_error(
+                            BatchGetItemError::unhandled("read failed"),
+                            HttpResponse::new(500.try_into().unwrap(), SdkBody::empty()),
+                        ))
+                    } else {
+                        Ok(BatchGetItemOutput::builder()
+                            .set_responses(Some(
+                                [("my_table".to_string(), Vec::new())].into_iter().collect(),
+                            ))
+                            .build())
+                    }
+                });
+            let (util, overlay) = build_util(backend).await;
+            let mut transaction = util.transaction();
+            let before = claim("alice");
+            transaction
+                .update_item_with_conditions(
+                    &before,
+                    vec![UpdateCondition::unchanged_since(&before)],
+                )
+                .unwrap();
+
+            assert_eq!(
+                util.transact_write(transaction).await.unwrap(),
+                DynamoTransactionOutcome::Committed
+            );
+            let recorded = overlay.snapshot("my_table");
+            if read_fails {
+                assert!(recorded.is_empty());
+            } else {
+                assert!(matches!(
+                    recorded.as_slice(),
+                    [OverlayMutation::Delete(id)] if id.sk == "@CLAIM"
+                ));
+            }
+        }
     }
 
     #[tokio::test]

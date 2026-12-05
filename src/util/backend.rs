@@ -12,10 +12,12 @@ use aws_sdk_dynamodb::{
         put_item::{PutItemError, PutItemOutput},
         query::{QueryError, QueryOutput},
         scan::{ScanError, ScanOutput},
+        transact_write_items::{TransactWriteItemsError, TransactWriteItemsOutput},
         update_item::{UpdateItemError, UpdateItemOutput},
     },
     types::{
-        AttributeValue, DeleteRequest, KeysAndAttributes, PutRequest, ReturnValue, WriteRequest,
+        AttributeValue, DeleteRequest, KeysAndAttributes, PutRequest, ReturnValue,
+        TransactWriteItem, WriteRequest,
     },
 };
 use fractic_context::register_ctx_singleton;
@@ -101,6 +103,11 @@ pub trait DynamoBackend: Send + Sync {
         table_name: String,
         keys: Vec<HashMap<String, AttributeValue>>,
     ) -> Result<BatchWriteItemOutput, SdkError<BatchWriteItemError>>;
+
+    async fn transact_write_items(
+        &self,
+        items: Vec<TransactWriteItem>,
+    ) -> Result<TransactWriteItemsOutput, SdkError<TransactWriteItemsError>>;
 }
 
 // Real implementation,
@@ -269,6 +276,16 @@ impl DynamoBackend for aws_sdk_dynamodb::Client {
                     )
                     .collect()
             )))
+            .send()
+            .await
+    }
+
+    async fn transact_write_items(
+        &self,
+        items: Vec<TransactWriteItem>,
+    ) -> Result<TransactWriteItemsOutput, SdkError<TransactWriteItemsError>> {
+        self.transact_write_items()
+            .set_transact_items(Some(items))
             .send()
             .await
     }

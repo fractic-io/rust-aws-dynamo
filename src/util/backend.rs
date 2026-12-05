@@ -103,6 +103,7 @@ pub trait DynamoBackend: Send + Sync {
         table_name: String,
         keys: Vec<HashMap<String, AttributeValue>>,
     ) -> Result<BatchWriteItemOutput, SdkError<BatchWriteItemError>>;
+
     async fn transact_write_items(
         &self,
         items: Vec<TransactWriteItem>,
@@ -278,6 +279,7 @@ impl DynamoBackend for aws_sdk_dynamodb::Client {
             .send()
             .await
     }
+
     async fn transact_write_items(
         &self,
         items: Vec<TransactWriteItem>,

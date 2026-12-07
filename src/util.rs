@@ -78,7 +78,9 @@ use raw_batch_helpers::{MAX_BATCH_READ_RETRIES, MAX_BATCH_WRITE_RETRIES};
 // ----------------------------------------------------------------------------
 
 pub use query::{DynamoGenericQuery, DynamoQuery, IndexConfig, IndexKind};
-pub use transaction::{DynamoCancellation, DynamoTransaction, DynamoTransactionOutcome};
+pub use transaction::{
+    DynamoCancellation, DynamoTransaction, DynamoTransactionOutcome, FailedCondition,
+};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[non_exhaustive]

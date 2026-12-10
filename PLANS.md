@@ -1,6 +1,6 @@
 ## Correctness
 
-- Atomic writes (maybe init & close capturing, where all in-between actions are 'committed' in a single operation up to 100 items?).
+- Atomic writes: `DynamoUtil::transaction` covers single-item objects of one table. Open: partitioned and batch-optimized objects, several tables in one transaction, the `ext` graph operations.
 - Consistent reads accross API network (lambda invocation) boundaries.
 
 ## Optimization

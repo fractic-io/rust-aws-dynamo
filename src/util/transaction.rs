@@ -43,6 +43,9 @@ pub struct DynamoTransaction {
     requests: Vec<TransactWriteItem>,
     /// What each request does, in the order of `requests`.
     targets: Vec<WriteTarget>,
+    /// Whether a commit reads the items it updated, for the consistency
+    /// overlay.
+    reads_back_updates: bool,
 }
 
 /// How [`DynamoUtil::transact_write`] ended.
@@ -63,6 +66,22 @@ pub struct DynamoCancellation {
     failed_conditions: Vec<(PkSk, Option<DynamoMap>)>,
 }
 
+/// What a cancelled transaction says about one of its items.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FailedCondition<T> {
+    /// The condition of the item's write failed on the item as it stood,
+    /// which is this.
+    Existing(T),
+    /// The condition of the item's write failed because the item did not
+    /// exist.
+    Missing,
+    /// The condition of the item's write held, or the transaction has no
+    /// write to the item. The item's state is unknown: another write's
+    /// condition, or a request writing the same items at the same time,
+    /// cancelled the transaction.
+    NotFailed,
+}
+
 // Public interface.
 // ----------------------------------------------------------------------------
 
@@ -73,6 +92,7 @@ impl DynamoUtil {
             table: self.table.clone(),
             requests: Vec::new(),
             targets: Vec::new(),
+            reads_back_updates: true,
         }
     }
 
@@ -80,12 +100,21 @@ impl DynamoUtil {
     ///
     /// A cancellation by a failed condition or a conflicting request is an
     /// outcome, not an error; any other failure is an error.
+    ///
+    /// An error does not mean that nothing was written. When the request
+    /// times out or the connection drops, the outcome is unknown and the
+    /// transaction may have committed. A caller that tries again after an
+    /// error therefore builds the transaction so that a second run finds the
+    /// first: a condition on one of its items that the first run made false.
     pub async fn transact_write(
         &self,
         transaction: DynamoTransaction,
     ) -> Result<DynamoTransactionOutcome, ServerError> {
         let DynamoTransaction {
-            requests, targets, ..
+            requests,
+            targets,
+            reads_back_updates,
+            ..
         } = transaction;
         if requests.is_empty() {
             return Ok(DynamoTransactionOutcome::Committed);
@@ -112,14 +141,24 @@ impl DynamoUtil {
             };
         }
         // The writes have committed, so nothing after this point may return
-        // an error: the caller would take it for a transaction that did not
-        // commit.
-        self.record_committed(targets).await;
+        // an error: the caller would take it for a transaction that may not
+        // have committed.
+        self.record_committed(targets, reads_back_updates).await;
         Ok(DynamoTransactionOutcome::Committed)
     }
 }
 
 impl DynamoTransaction {
+    /// Leaves the items this transaction updates out of the consistency
+    /// overlay, which saves the read that fetches them after the commit
+    /// (`TransactWriteItems` does not return them). For a transaction whose
+    /// updated items no index query reads soon after. Created and deleted
+    /// items are recorded either way.
+    pub fn without_update_readback(mut self) -> Self {
+        self.reads_back_updates = false;
+        self
+    }
+
     /// Creates a new item, replacing any item with the same ID, as
     /// [`DynamoUtil::create_item`] does.
     pub fn create_item<T: DynamoObject>(
@@ -148,10 +187,21 @@ impl DynamoTransaction {
         parent_id: &PkSk,
         data: T::Data,
     ) -> Result<T, ServerError> {
+        self.create_item_if_absent_opt(parent_id, data, CreateOptions::default())
+    }
+
+    /// Creates a new item with `options`, and cancels the transaction if an
+    /// item with the same ID exists.
+    pub fn create_item_if_absent_opt<T: DynamoObject>(
+        &mut self,
+        parent_id: &PkSk,
+        data: T::Data,
+        options: CreateOptions<T>,
+    ) -> Result<T, ServerError> {
         self.put::<T>(
             parent_id,
             data,
-            CreateOptions::default(),
+            options,
             Some(DynamoUtil::ITEM_DOES_NOT_EXIST_CONDITION),
         )
     }
@@ -229,24 +279,52 @@ impl DynamoTransaction {
             WriteEffect::Delete,
         )
     }
+
+    /// Deletes an item, and cancels the transaction if the item does not
+    /// exist or a condition does not hold.
+    pub fn delete_item_with_conditions<T: DynamoObject>(
+        &mut self,
+        id: PkSk,
+        conditions: Vec<UpdateCondition<T>>,
+    ) -> Result<(), ServerError> {
+        reject_multi_item_objects::<T>()?;
+        validate_object_id::<T>(&id)?;
+        let expression = conditional_update_plan::<T>(conditions)?.into_expression::<T>();
+        let request = Delete::builder()
+            .table_name(&self.table)
+            .set_key(Some(key_of(&id)))
+            .condition_expression(expression.condition)
+            .set_expression_attribute_names(non_empty(expression.names))
+            .set_expression_attribute_values(non_empty(expression.values))
+            .return_values_on_condition_check_failure(ReturnValuesOnConditionCheckFailure::AllOld)
+            .build()
+            .map_err(|e| DynamoCalloutError::with_debug(&e))?;
+        self.push(
+            TransactWriteItem::builder().delete(request).build(),
+            id,
+            WriteEffect::Delete,
+        )
+    }
 }
 
 impl DynamoCancellation {
-    /// The item `id` as it stood when the condition of its write failed:
-    /// `Some(Some(item))`, or `Some(None)` when it did not exist. `None` when
-    /// that write's condition held or the transaction has no write to `id`;
-    /// the item's state is then unknown, since another write's condition or
-    /// a request writing the same items at the same time cancelled the
-    /// transaction.
+    /// Whether the condition of the write to the item `id` failed, and on
+    /// which state of the item.
     pub fn failed_condition<T: DynamoObject>(
         &self,
         id: &PkSk,
-    ) -> Result<Option<Option<T>>, ServerError> {
-        self.failed_conditions
-            .iter()
-            .find(|(failed, _)| failed == id)
-            .map(|(_, item)| item.as_ref().map(parse_dynamo_map::<T>).transpose())
-            .transpose()
+    ) -> Result<FailedCondition<T>, ServerError> {
+        Ok(
+            match self
+                .failed_conditions
+                .iter()
+                .find(|(failed, _)| failed == id)
+            {
+                Some((_, Some(item))) => FailedCondition::Existing(parse_dynamo_map::<T>(item)?),
+                Some((_, None)) => FailedCondition::Missing,
+                None => FailedCondition::NotFailed,
+            },
+        )
     }
 }
 
@@ -274,8 +352,9 @@ impl DynamoUtil {
     ///
     /// TransactWriteItems does not return the items it updated, so the overlay
     /// gets them from a consistent read, which finds no item that was deleted
-    /// since. A failed read leaves the updated items out of the overlay.
-    async fn record_committed(&self, targets: Vec<WriteTarget>) {
+    /// since. A failed read leaves the updated items out of the overlay, and
+    /// so does `reads_back_updates` being off.
+    async fn record_committed(&self, targets: Vec<WriteTarget>, reads_back_updates: bool) {
         let mut updated = BTreeMap::<String, Vec<PkSk>>::new();
         for WriteTarget { table, id, effect } in targets {
             match effect {
@@ -284,6 +363,9 @@ impl DynamoUtil {
                 WriteEffect::Update => updated.entry(table).or_default().push(id),
                 WriteEffect::Check => {}
             }
+        }
+        if !reads_back_updates {
+            return;
         }
         for (table, ids) in updated {
             let Ok(mut items) = self
@@ -453,6 +535,7 @@ mod tests {
             consistency_overlay::{
                 DynamoConsistencyOverlay, InMemoryDynamoConsistencyOverlay, OverlayMutation,
             },
+            TtlConfig,
         },
     };
 
@@ -728,20 +811,104 @@ mod tests {
         else {
             panic!("expected a cancellation");
         };
-        let current = cancellation
-            .failed_condition::<Claim>(alice.id())
-            .unwrap()
-            .unwrap()
-            .unwrap();
+        let FailedCondition::Existing(current) =
+            cancellation.failed_condition::<Claim>(alice.id()).unwrap()
+        else {
+            panic!("expected the claim its condition failed on");
+        };
         assert_eq!(current.data.owner.as_deref(), Some("carol"));
-        assert!(cancellation
-            .failed_condition::<Grant>(&missing)
-            .unwrap()
-            .is_some_and(|item| item.is_none()));
-        assert!(cancellation
-            .failed_condition::<Grant>(&grant.id)
-            .unwrap()
-            .is_none());
+        assert!(matches!(
+            cancellation.failed_condition::<Grant>(&missing).unwrap(),
+            FailedCondition::Missing
+        ));
+        assert!(matches!(
+            cancellation.failed_condition::<Grant>(&grant.id).unwrap(),
+            FailedCondition::NotFailed
+        ));
+    }
+
+    #[tokio::test]
+    async fn test_conditional_delete_and_create_with_options_send_their_conditions() {
+        let mut backend = MockDynamoBackend::new();
+        backend
+            .expect_transact_write_items()
+            .times(1)
+            .withf(|items| {
+                let [delete, create] = items.as_slice() else {
+                    return false;
+                };
+                let delete = delete.delete().unwrap();
+                let create = create.put().unwrap();
+                let all_old = Some(&ReturnValuesOnConditionCheckFailure::AllOld);
+                delete.key().get("sk") == Some(&AttributeValue::S("@GRANT[b]".into()))
+                    && delete.condition_expression().is_some_and(|condition| {
+                        condition.contains("attribute_exists(pk)") && condition.contains(" = ")
+                    })
+                    && delete
+                        .expression_attribute_values()
+                        .unwrap()
+                        .values()
+                        .any(|value| value == &AttributeValue::S("b".into()))
+                    && delete.return_values_on_condition_check_failure() == all_old
+                    && create.condition_expression() == Some("attribute_not_exists(pk)")
+                    && create.item().get("ttl") == Some(&AttributeValue::N("1900000000".into()))
+            })
+            .returning(|_| Ok(TransactWriteItemsOutput::builder().build()));
+        let (util, overlay) = build_util(backend).await;
+
+        let mut transaction = util.transaction();
+        transaction
+            .delete_item_with_conditions::<Grant>(
+                PkSk {
+                    pk: "ROOT".into(),
+                    sk: "@GRANT[b]".into(),
+                },
+                vec![UpdateCondition::PartialEq(GrantData { key: "b".into() })],
+            )
+            .unwrap();
+        transaction
+            .create_item_if_absent_opt::<Grant>(
+                PkSk::root(),
+                GrantData { key: "c".into() },
+                CreateOptions::default().ttl(TtlConfig::CustomDate(
+                    chrono::DateTime::from_timestamp(1_900_000_000, 0).unwrap(),
+                )),
+            )
+            .unwrap();
+
+        assert_eq!(
+            util.transact_write(transaction).await.unwrap(),
+            DynamoTransactionOutcome::Committed
+        );
+        assert_eq!(overlay.snapshot("my_table").len(), 2);
+    }
+
+    #[tokio::test]
+    async fn test_transaction_without_update_readback_reads_nothing_after_the_commit() {
+        // The mock has no expectation for a read, so one would panic.
+        let mut backend = MockDynamoBackend::new();
+        backend
+            .expect_transact_write_items()
+            .times(1)
+            .returning(|_| Ok(TransactWriteItemsOutput::builder().build()));
+        let (util, overlay) = build_util(backend).await;
+        let mut transaction = util.transaction().without_update_readback();
+        let before = claim("alice");
+        transaction
+            .update_item_with_conditions(&before, vec![UpdateCondition::unchanged_since(&before)])
+            .unwrap();
+        transaction
+            .create_item::<Grant>(PkSk::root(), GrantData { key: "a".into() })
+            .unwrap();
+
+        assert_eq!(
+            util.transact_write(transaction).await.unwrap(),
+            DynamoTransactionOutcome::Committed
+        );
+        assert!(matches!(
+            overlay.snapshot("my_table").as_slice(),
+            [OverlayMutation::Put { id, .. }] if id.sk == "@GRANT[a]"
+        ));
     }
 
     #[tokio::test]

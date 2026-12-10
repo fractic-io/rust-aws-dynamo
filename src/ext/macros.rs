@@ -65,7 +65,7 @@ macro_rules! query_generic {
         $dynamo_util:expr, $query:expr;
         ( $(($idx:tt, $ty:ty))* )
     ) => {{
-        use $crate::schema::{item_deserialization::parse_dynamo_map, PkSk};
+        use $crate::{item_deserialization::parse_dynamo_map, PkSk};
 
         // Initialize output tuple.
         let mut __out = ( $( Vec::<$ty>::new() ),* );
@@ -81,7 +81,7 @@ macro_rules! query_generic {
             let __t = __id.object_type()?;
             match __t {
                 $(
-                    t if t == <$ty as $crate::schema::DynamoObject>::id_label() => {
+                    t if t == <$ty as $crate::DynamoObject>::id_label() => {
                         __out.$idx.push(parse_dynamo_map::<$ty>(&__item)?);
                     }
                 )*

@@ -65,7 +65,7 @@ macro_rules! query_generic {
         $dynamo_util:expr, $query:expr;
         ( $(($idx:tt, $ty:ty))* )
     ) => {{
-        use $crate::{item_deserialization::parse_dynamo_map, PkSk};
+        use $crate::{parse_dynamo_map, PkSk};
 
         // Initialize output tuple.
         let mut __out = ( $( Vec::<$ty>::new() ),* );
@@ -91,4 +91,41 @@ macro_rules! query_generic {
 
         __out
     }};
+}
+
+// Tests.
+// ----------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use fractic_server_error::ServerError;
+    use serde::{Deserialize, Serialize};
+
+    use crate::{dynamo_object, DynamoGenericQuery, DynamoUtil, IdLogic, NestingLogic};
+
+    #[derive(Debug, Serialize, Deserialize, Clone, Default)]
+    struct AuthorData {}
+    dynamo_object!(Author, AuthorData, "AUTHOR", IdLogic::UuidV4, NestingLogic::Root);
+
+    #[derive(Debug, Serialize, Deserialize, Clone, Default)]
+    struct BookData {}
+    dynamo_object!(
+        Book,
+        BookData,
+        "BOOK",
+        IdLogic::UuidV4,
+        NestingLogic::InlineChildOf("AUTHOR")
+    );
+
+    /// Never called: it exists so that the expansion of `query_generic!` is
+    /// compiled, with the paths it names.
+    #[allow(dead_code, reason = "compiled, not called")]
+    async fn query_generic_expands(
+        dynamo: &DynamoUtil,
+    ) -> Result<(Vec<Author>, Vec<Book>), ServerError> {
+        Ok(query_generic!(
+            dynamo => DynamoGenericQuery::pk("ROOT").all();
+            Author, Book
+        ))
+    }
 }

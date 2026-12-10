@@ -8,10 +8,11 @@
 // ----------------------------------------------------------------------------
 
 pub use crate::util::{
-    BatchDeletePartitionResult, CreateOptions, CreateToken, DynamoCancellation,
-    DynamoGenericQuery, DynamoInsertPosition, DynamoObjectSnapshot, DynamoQuery,
-    DynamoTransaction, DynamoTransactionOutcome, DynamoUtil, FailedCondition, GetOptions,
-    IndexConfig, IndexKind, NumericOp, QueryAllOptions, TtlConfig, UpdateCondition,
+    BatchDeletePartitionResult, CreateOptions, CreateToken, DynamoCancellation, DynamoGenericQuery,
+    DynamoGenericQueryIndex, DynamoGenericQueryPartition, DynamoInsertPosition,
+    DynamoObjectSnapshot, DynamoQuery, DynamoQueryIndex, DynamoQueryPartition, DynamoTransaction,
+    DynamoTransactionOutcome, DynamoUtil, FailedCondition, GetOptions, IndexConfig, IndexKind,
+    NumericOp, QueryAllOptions, TtlConfig, UpdateCondition,
 };
 
 // The context view, with the items `define_ctx_view!` generates next to it.
@@ -54,9 +55,9 @@ pub use crate::ext::ingress::{
 
 pub use crate::ext::bundling::{
     BundleDataPath, BundleId, BundleIdLogic, BundleNesting, Bundler, DynamoBundle,
-    DynamoBundleItem, DynamoBundlePolicy, DynamoBundleReferenceEncoding,
-    DynamoBundleReferenceMatch, DynamoBundleReferenceRule, DynamoBundleStorage,
-    DynamoImportResult, DynamoImportWarning, ImportMode,
+    DynamoBundleItem, DynamoBundleObjectPolicy, DynamoBundlePolicy, DynamoBundleReferenceEncoding,
+    DynamoBundleReferenceMatch, DynamoBundleReferenceRule, DynamoBundleStorage, DynamoImportResult,
+    DynamoImportWarning, ImportMode,
 };
 
 // The seams a test or a caller swaps: the SDK backend and the overlay that

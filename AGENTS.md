@@ -7,11 +7,9 @@ consistent reads, sort maintenance), `DynamoCtxView`, and the extensions
 built on the util: object-graph operations (`Manage*`), ingress types,
 bundle export and import, `query_generic!`.
 
-- `src/hdr/mod.rs` is the public interface: it lists every name a client can
-  import, and `lib.rs` re-exports it at the crate root. Code can move behind
-  it freely; a name added, renamed or removed there changes the interface.
-- `README.md` is also the crate's rustdoc front page, and its examples run
-  as doctests.
+- `src/hdr/mod.rs` is the public interface: it names every export, and
+  clients import them from the crate root. `README.md` is also the rustdoc
+  front page, so `cargo test` compiles its examples.
 - Every stored object of its consumers goes through this crate: a change to
   id generation, serialization or query semantics can corrupt data. Document
   the migration and verify against sandbox data before merging.

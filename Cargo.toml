@@ -1,8 +1,15 @@
 [package]
 name = "fractic-aws-dynamo"
-version = "0.4.0"
+version = "0.5.0"
 authors = ["Mart van Buren <mart@fractic.io>"]
 edition = "2021"
+description = "Typed DynamoDB access: a schema macro for stored objects, and queries, updates, batches and transactions over them."
+license = "MIT"
+repository = "https://github.com/fractic-io/rust-aws-dynamo"
+readme = "README.md"
+keywords = ["aws", "dynamodb", "database", "orm"]
+categories = ["api-bindings", "database"]
+exclude = ["/AGENTS.md", "/CLAUDE.md", "/_", "/PLANS.md"]
 
 [dependencies]
 async-trait = "^0.1.80"
@@ -11,9 +18,9 @@ aws-sdk-cognitoidentityprovider = "^1.35.0"
 aws-sdk-dynamodb = "^1.34.0"
 chrono = "^0.4.38"
 erased-serde = "^0.4.5"
-fractic-context = { git = "https://github.com/fractic-io/rust-context.git" }
-fractic-core = { git = "https://github.com/fractic-io/rust-core.git" }
-fractic-server-error = { git = "https://github.com/fractic-io/rust-server-error.git" }
+fractic-context = { version = "2.1.0", git = "https://github.com/fractic-io/rust-context.git" }
+fractic-core = { version = "0.2.0", git = "https://github.com/fractic-io/rust-core.git" }
+fractic-server-error = { version = "0.6.0", git = "https://github.com/fractic-io/rust-server-error.git" }
 futures-util = "^0.3.30"
 mockall = "^0.15.0"
 ordered-float = "^5.3.0"

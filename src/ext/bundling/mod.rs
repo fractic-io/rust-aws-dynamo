@@ -11,8 +11,8 @@ mod utils_value;
 
 pub use entities_bundle::*;
 pub use entities_policy::{
-    DynamoBundlePolicy, DynamoBundleReferenceEncoding, DynamoBundleReferenceMatch,
-    DynamoBundleReferenceRule,
+    DynamoBundleObjectPolicy, DynamoBundlePolicy, DynamoBundleReferenceEncoding,
+    DynamoBundleReferenceMatch, DynamoBundleReferenceRule,
 };
 
 use std::collections::HashSet;

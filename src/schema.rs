@@ -11,17 +11,7 @@ pub mod item_serialization;
 pub(crate) mod materialization;
 pub mod types;
 
-pub use types::{coordinate, foreign_ref, pk_sk, timestamp};
-
-/// Temporary: Maintain legacy import paths. Remove once we do breaking
-/// re-organization of entire crate.
-#[doc(hidden)]
-pub mod parsing {
-    pub use super::item_deserialization::parse_dynamo_map;
-    pub use super::item_serialization::{
-        build_dynamo_map_for_existing_obj, build_dynamo_map_for_new_obj, IdKeys,
-    };
-}
+pub(crate) use types::pk_sk;
 
 pub use attribute_names::{
     AUTO_FIELDS_CREATED_AT, AUTO_FIELDS_SORT, AUTO_FIELDS_TTL, AUTO_FIELDS_UPDATED_AT,
@@ -453,16 +443,16 @@ macro_rules! dynamo_object {
     };
 
     (@renamed_impl (unset)) => {
-        fn renamed_fields() -> &'static [$crate::schema::DynamoFieldRename] {
+        fn renamed_fields() -> &'static [$crate::DynamoFieldRename] {
             &[]
         }
     };
 
     (@renamed_impl (set [$($from:literal => $to:literal),*])) => {
-        fn renamed_fields() -> &'static [$crate::schema::DynamoFieldRename] {
+        fn renamed_fields() -> &'static [$crate::DynamoFieldRename] {
             &[
                 $(
-                    $crate::schema::DynamoFieldRename {
+                    $crate::DynamoFieldRename {
                         from: $from,
                         to: $to,
                     }
@@ -483,11 +473,11 @@ macro_rules! dynamo_object {
         }
 
         fn materialized_attributes(
-            _id: &$crate::schema::PkSk,
+            _id: &$crate::PkSk,
             data: &Self::Data,
-        ) -> $crate::schema::MaterializedAttributesResult {
+        ) -> $crate::MaterializedAttributesResult {
             let $data = data;
-            let mut attributes = $crate::schema::MaterializedAttributes::default();
+            let mut attributes = $crate::MaterializedAttributes::default();
             $(attributes.insert($name, $value)?;)*
             Ok(attributes)
         }
@@ -499,12 +489,12 @@ macro_rules! dynamo_object {
         }
 
         fn materialized_attributes(
-            id: &$crate::schema::PkSk,
+            id: &$crate::PkSk,
             data: &Self::Data,
-        ) -> $crate::schema::MaterializedAttributesResult {
+        ) -> $crate::MaterializedAttributesResult {
             let $id = id;
             let $data = data;
-            let mut attributes = $crate::schema::MaterializedAttributes::default();
+            let mut attributes = $crate::MaterializedAttributes::default();
             $(attributes.insert($name, $value)?;)*
             Ok(attributes)
         }
@@ -522,28 +512,28 @@ macro_rules! dynamo_object {
     ) => {
         #[derive(Debug, Serialize, Deserialize, Clone)]
         pub struct $type {
-            pub id: $crate::schema::PkSk,
+            pub id: $crate::PkSk,
 
             #[serde(flatten)]
             pub data: $datatype,
 
             // Must be last to capture unknown fields.
             #[serde(flatten)]
-            pub auto_fields: $crate::schema::AutoFields,
+            pub auto_fields: $crate::AutoFields,
         }
 
-        impl $crate::schema::DynamoObject for $type {
+        impl $crate::DynamoObject for $type {
             type Data = $datatype;
 
-            fn new(id: $crate::schema::PkSk, data: Self::Data) -> Self {
+            fn new(id: $crate::PkSk, data: Self::Data) -> Self {
                 Self {
                     id,
                     data,
-                    auto_fields: $crate::schema::AutoFields::default(),
+                    auto_fields: $crate::AutoFields::default(),
                 }
             }
 
-            fn id(&self) -> &$crate::schema::PkSk {
+            fn id(&self) -> &$crate::PkSk {
                 &self.id
             }
             fn data(&self) -> &Self::Data {
@@ -555,17 +545,17 @@ macro_rules! dynamo_object {
             fn into_data(self) -> Self::Data {
                 self.data
             }
-            fn auto_fields(&self) -> &$crate::schema::AutoFields {
+            fn auto_fields(&self) -> &$crate::AutoFields {
                 &self.auto_fields
             }
 
             fn id_label() -> &'static str {
                 $id_label
             }
-            fn id_logic() -> $crate::schema::IdLogic<$datatype> {
+            fn id_logic() -> $crate::IdLogic<$datatype> {
                 $id_logic
             }
-            fn nesting_logic() -> $crate::schema::NestingLogic {
+            fn nesting_logic() -> $crate::NestingLogic {
                 $nesting_logic
             }
             $crate::dynamo_object!(@renamed_impl $renamed);
@@ -592,37 +582,37 @@ macro_rules! phantom_object {
     (@impl $type:ident, $id_label:expr, ($($arg:ident : $arg_ty:ty),*), $id:expr) => {
         #[derive(Debug, Serialize, Deserialize, Clone)]
         pub struct $type {
-            pub id: $crate::schema::PkSk,
+            pub id: $crate::PkSk,
 
             #[serde(flatten)]
-            pub data: $crate::schema::PhantomObjectData,
+            pub data: $crate::PhantomObjectData,
 
             // Must be last to capture unknown fields.
             #[serde(flatten)]
-            pub auto_fields: $crate::schema::AutoFields,
+            pub auto_fields: $crate::AutoFields,
         }
 
         impl $type {
             pub fn of($($arg: $arg_ty),*) -> Self {
-                <$type as $crate::schema::DynamoObject>::new(
+                <$type as $crate::DynamoObject>::new(
                     $id,
-                    $crate::schema::PhantomObjectData::default(),
+                    $crate::PhantomObjectData::default(),
                 )
             }
         }
 
-        impl $crate::schema::DynamoObject for $type {
-            type Data = $crate::schema::PhantomObjectData;
+        impl $crate::DynamoObject for $type {
+            type Data = $crate::PhantomObjectData;
 
-            fn new(id: $crate::schema::PkSk, data: Self::Data) -> Self {
+            fn new(id: $crate::PkSk, data: Self::Data) -> Self {
                 Self {
                     id,
                     data,
-                    auto_fields: $crate::schema::AutoFields::default(),
+                    auto_fields: $crate::AutoFields::default(),
                 }
             }
 
-            fn id(&self) -> &$crate::schema::PkSk {
+            fn id(&self) -> &$crate::PkSk {
                 &self.id
             }
             fn data(&self) -> &Self::Data {
@@ -634,18 +624,18 @@ macro_rules! phantom_object {
             fn into_data(self) -> Self::Data {
                 self.data
             }
-            fn auto_fields(&self) -> &$crate::schema::AutoFields {
+            fn auto_fields(&self) -> &$crate::AutoFields {
                 &self.auto_fields
             }
 
             fn id_label() -> &'static str {
                 $id_label
             }
-            fn id_logic() -> $crate::schema::IdLogic<Self::Data> {
-                $crate::schema::IdLogic::Phantom
+            fn id_logic() -> $crate::IdLogic<Self::Data> {
+                $crate::IdLogic::Phantom
             }
-            fn nesting_logic() -> $crate::schema::NestingLogic {
-                $crate::schema::NestingLogic::Root
+            fn nesting_logic() -> $crate::NestingLogic {
+                $crate::NestingLogic::Root
             }
         }
     };

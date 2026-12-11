@@ -77,7 +77,10 @@ use raw_batch_helpers::{MAX_BATCH_READ_RETRIES, MAX_BATCH_WRITE_RETRIES};
 // Definitions.
 // ----------------------------------------------------------------------------
 
-pub use query::{DynamoGenericQuery, DynamoQuery, IndexConfig, IndexKind};
+pub use query::{
+    DynamoGenericQuery, DynamoGenericQueryIndex, DynamoGenericQueryPartition, DynamoQuery,
+    DynamoQueryIndex, DynamoQueryPartition, IndexConfig, IndexKind,
+};
 pub use transaction::{
     DynamoCancellation, DynamoTransaction, DynamoTransactionOutcome, FailedCondition,
 };

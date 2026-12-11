@@ -1,14 +1,17 @@
-mod context;
-pub mod errors;
-pub mod schema;
-pub mod util;
+#![doc = include_str!("../README.md")]
 
-pub use context::*;
+mod context;
+mod errors;
+mod schema;
+mod util;
 
 // Extensions:
-pub mod ext {
+mod ext {
     pub mod bundling;
     pub mod crud;
     pub mod ingress;
     pub mod macros;
 }
+
+mod hdr;
+pub use hdr::*;

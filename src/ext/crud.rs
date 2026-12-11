@@ -1120,7 +1120,9 @@ impl<O: DynamoObject> ManageChildSingleton<O> {
     where
         P: DynamoObject + ParentOf<O>,
     {
-        self.find(parent).await?.ok_or_else(|| DynamoNotFound::new())
+        self.find(parent)
+            .await?
+            .ok_or_else(|| DynamoNotFound::new())
     }
 
     pub async fn set<P>(&self, parent: &P, data: O::Data) -> Result<O, ServerError>

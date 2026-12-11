@@ -9,8 +9,8 @@ macro_rules! with_impl_display {
     ($type:ident) => {
         impl std::fmt::Display for $type {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                use $crate::schema::DynamoObject as _;
-                use $crate::schema::MaybeCommittedDynamoObject as _;
+                use $crate::DynamoObject as _;
+                use $crate::MaybeCommittedDynamoObject as _;
                 write!(f, "{}", self.data())
             }
         }
@@ -32,8 +32,8 @@ macro_rules! with_maybe_committed_scaffolding {
             Uncommitted($datatype),
         }
 
-        impl $crate::schema::MaybeCommittedDynamoObject<$objecttype> for $type {
-            fn id(&self) -> Option<&$crate::schema::PkSk> {
+        impl $crate::MaybeCommittedDynamoObject<$objecttype> for $type {
+            fn id(&self) -> Option<&$crate::PkSk> {
                 match self {
                     $type::Committed(object) => Some(&object.id),
                     $type::Uncommitted(_) => None,

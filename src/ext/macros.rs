@@ -104,11 +104,11 @@ mod tests {
     use crate::{dynamo_object, DynamoGenericQuery, DynamoUtil, IdLogic, NestingLogic};
 
     #[derive(Debug, Serialize, Deserialize, Clone, Default)]
-    struct AuthorData {}
+    pub struct AuthorData {}
     dynamo_object!(Author, AuthorData, "AUTHOR", IdLogic::UuidV4, NestingLogic::Root);
 
     #[derive(Debug, Serialize, Deserialize, Clone, Default)]
-    struct BookData {}
+    pub struct BookData {}
     dynamo_object!(
         Book,
         BookData,

@@ -9,6 +9,7 @@ repository = "https://github.com/fractic-io/rust-aws-dynamo"
 readme = "README.md"
 keywords = ["aws", "dynamodb", "database", "orm"]
 categories = ["api-bindings", "database"]
+exclude = ["/AGENTS.md", "/CLAUDE.md", "/_", "/PLANS.md"]
 
 [dependencies]
 async-trait = "^0.1.80"

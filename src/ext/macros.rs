@@ -105,7 +105,13 @@ mod tests {
 
     #[derive(Debug, Serialize, Deserialize, Clone, Default)]
     pub struct AuthorData {}
-    dynamo_object!(Author, AuthorData, "AUTHOR", IdLogic::UuidV4, NestingLogic::Root);
+    dynamo_object!(
+        Author,
+        AuthorData,
+        "AUTHOR",
+        IdLogic::UuidV4,
+        NestingLogic::Root
+    );
 
     #[derive(Debug, Serialize, Deserialize, Clone, Default)]
     pub struct BookData {}

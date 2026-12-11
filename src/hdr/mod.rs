@@ -64,10 +64,10 @@ pub use crate::ext::bundling::{
 // makes reads consistent.
 // ----------------------------------------------------------------------------
 
-pub use crate::util::backend::{DynamoBackend, MockDynamoBackend};
+pub use crate::util::backend::{CtxHasDynamoBackend, DynamoBackend, MockDynamoBackend};
 pub use crate::util::consistency_overlay::{
-    DynamoConsistencyOverlay, InMemoryDynamoConsistencyOverlay, OverlayMutation,
-    DEFAULT_CONSISTENCY_OVERLAY_RETENTION,
+    CtxHasDynamoConsistencyOverlay, DynamoConsistencyOverlay, InMemoryDynamoConsistencyOverlay,
+    OverlayMutation, DEFAULT_CONSISTENCY_OVERLAY_RETENTION,
 };
 
 // Errors.
